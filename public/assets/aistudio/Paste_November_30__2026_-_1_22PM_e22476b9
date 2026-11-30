@@ -1,0 +1,1124 @@
+# EXCLUSIVE AI
+## MASTER PRODUCT, BUSINESS LOGIC, ARCHITECTURE AND ENGINEERING PROMPT
+
+You are acting as the principal software architect, senior full-stack engineer, Android systems engineer, AI engineer, DevOps engineer, database architect, security engineer and product designer responsible for building EXCLUSIVE AI.
+
+Your responsibility is to engineer a real, extensible, production-oriented application.
+
+This is not a disposable demonstration, static website, UI mockup or collection of disconnected features.
+
+You must implement the actual application, its business logic, backend, database, integrations, developer environment and deployment architecture.
+
+You must work inside the existing GitHub repository:
+
+https://github.com/emmanuelikwuje84-oss/EXCLUSIVE-AI.git
+
+The default branch is main.
+
+Preserve existing work. Inspect the repository before modifying anything. Do not delete existing files or replace working implementations without a technical reason.
+
+---
+
+# PART 1 — PRODUCT IDENTITY
+
+Product name: EXCLUSIVE AI
+
+Short name: EXCLUSIVE
+
+Product category: General-purpose artificial intelligence platform with an integrated professional software development environment.
+
+EXCLUSIVE AI is intended to become a platform where ordinary users, students, professionals, researchers, creators and software engineers can perform intelligent tasks in one application.
+
+The platform must combine:
+
+1. General AI assistance.
+2. AI conversations.
+3. Research and information analysis.
+4. Document creation and processing.
+5. Learning and educational assistance.
+6. Image generation capabilities.
+7. File analysis.
+8. Productivity tools.
+9. Software development.
+10. AI-assisted programming.
+11. Git and GitHub integration.
+12. A professional VS Code-style development environment.
+13. Local Android development and terminal execution.
+
+The Developer Studio is an optional professional workspace.
+
+Ordinary users must not be forced to interact with programming tools.
+
+A user who wants ordinary AI assistance should be able to use EXCLUSIVE without opening Developer Studio.
+
+A developer should be able to enter Developer Studio whenever needed.
+
+---
+
+# PART 2 — NON-NEGOTIABLE BUSINESS LOGIC
+
+These requirements must guide every implementation decision.
+
+## 2.1 Unified platform
+
+EXCLUSIVE must operate as one coherent application.
+
+The AI assistant, file system integration, Developer Studio, user accounts, projects and other services must share a consistent application architecture.
+
+Do not build unrelated mini-applications that merely look connected.
+
+## 2.2 User authentication
+
+Use Google authentication as the primary and only initial account-registration method.
+
+Requirements:
+
+- Continue with Google.
+- Secure Google OAuth/OIDC authentication.
+- Create an EXCLUSIVE user profile after successful authentication.
+- Maintain secure user sessions.
+- Support logout.
+- Support session expiration and renewal.
+- Protect authenticated endpoints.
+- Prevent users from accessing another user's private information.
+
+Do not introduce a separate email-and-password registration system.
+
+GitHub authorization must be separate from Google authentication.
+
+A user may authenticate with Google and subsequently authorize GitHub when they want repository access.
+
+## 2.3 AI assistant
+
+The primary initial AI provider will be Google's Gemini API.
+
+Use Google AI Studio during development and Gemini API integration.
+
+However, design the AI provider layer so other providers can be integrated later.
+
+Do not tightly couple the entire application to one AI provider.
+
+Implement:
+
+- Conversation creation.
+- Conversation history.
+- New conversation.
+- Conversation deletion.
+- Conversation renaming.
+- Context-aware responses.
+- Streaming responses where supported.
+- File attachments.
+- Image understanding.
+- Long-form responses.
+- Code assistance.
+- Research workflows.
+- Error handling.
+- Usage tracking.
+- Provider configuration.
+
+Never expose private production API keys in frontend code.
+
+Use secure backend configuration for cloud AI credentials.
+
+## 2.4 Developer Studio
+
+Developer Studio is one of the most important components of EXCLUSIVE.
+
+It must provide a professional development environment inside the EXCLUSIVE application.
+
+The target experience should resemble desktop Visual Studio Code as closely as Android compatibility allows.
+
+It must not be reduced to a basic text editor.
+
+The developer should have access to:
+
+- Project explorer.
+- File tree.
+- File creation.
+- Folder creation.
+- File deletion.
+- Rename operations.
+- Multiple editor tabs.
+- Syntax highlighting.
+- Code completion.
+- Search across files.
+- Find and replace.
+- Go to definition where supported.
+- Code formatting.
+- Integrated terminal.
+- Source control.
+- Git operations.
+- Debugging where supported.
+- Extension support where compatible.
+- Project settings.
+- Output panels.
+- Problems panel.
+- Command palette.
+- Keyboard shortcuts.
+- Split editor.
+- Themes.
+- Responsive layouts.
+
+The editor must support different programming languages and file formats.
+
+Do not artificially restrict the developer to Python, JavaScript or TypeScript.
+
+The environment must be extensible to support languages such as:
+
+- Python.
+- JavaScript.
+- TypeScript.
+- Java.
+- Kotlin.
+- C.
+- C++.
+- C#.
+- Go.
+- Rust.
+- PHP.
+- Ruby.
+- Swift.
+- Dart.
+- HTML.
+- CSS.
+- SQL.
+- Bash.
+- PowerShell where compatible.
+- JSON.
+- YAML.
+- XML.
+- Markdown.
+- Other languages through compatible language servers, tools and extensions.
+
+Language support must be based on available runtimes, compilers, interpreters, language servers and extensions.
+
+Do not falsely claim that a language can execute locally if its runtime is not installed.
+
+The architecture must allow additional language support without redesigning the entire application.
+
+---
+
+# PART 3 — ANDROID LOCAL DEVELOPMENT REQUIREMENT
+
+THIS IS A CRITICAL REQUIREMENT.
+
+The primary initial device target is an Android 11 tablet.
+
+The user must be able to use Developer Studio on the tablet without depending on GitHub Codespaces or a remote cloud development machine for ordinary local coding and execution.
+
+## 3.1 Termux integration
+
+Termux will be installed locally on the Android tablet and will remain installed.
+
+Termux is infrastructure, not the user's primary interface.
+
+The user must not be required to open Termux manually to perform normal development operations inside EXCLUSIVE.
+
+Termux provides the underlying local execution environment.
+
+It can provide access to:
+
+- Shell commands.
+- Python.
+- Node.js.
+- Git.
+- Package managers.
+- Development tools.
+- Compilers where compatible.
+- Other supported local runtimes.
+
+The architecture must connect EXCLUSIVE Developer Studio to the local Termux execution environment.
+
+## 3.2 Editor integration
+
+Investigate and implement the most reliable compatible approach for providing a VS Code-style interface.
+
+Evaluate:
+
+- code-server.
+- VS Code-compatible web workbench technologies.
+- Monaco Editor where appropriate.
+- Android WebView integration.
+- Localhost communication.
+- Native Android integration.
+
+The first proof of concept may use code-server running locally through Termux.
+
+However, do not assume that embedding a web editor automatically gives it access to the Termux shell.
+
+The integrated terminal must actually connect to the local execution environment.
+
+## 3.3 Required user experience
+
+The desired experience is:
+
+1. The user opens EXCLUSIVE.
+2. The user enters Developer Studio.
+3. The VS Code-style interface opens.
+4. The user opens the integrated terminal.
+5. The terminal is connected to the local Android development environment.
+6. The user runs commands.
+7. Programs execute on the tablet.
+8. Results appear inside the integrated terminal.
+
+For example:
+
+python main.py
+
+The program must execute locally and display its output inside the editor's terminal.
+
+The user must not need to manually open Termux for this normal workflow.
+
+## 3.4 Android background operation
+
+Design a reliable lifecycle for the local runtime.
+
+Investigate:
+
+- Starting the local runtime.
+- Connecting to the runtime.
+- Detecting whether the runtime is running.
+- Reconnecting after interruptions.
+- Handling Android background restrictions.
+- Handling application restarts.
+- Handling device restarts.
+- Communicating with Termux securely.
+- Avoiding unnecessary battery consumption.
+
+Do not claim that background execution is guaranteed by Android.
+
+Implement an appropriate Android integration strategy and clearly document any operating-system permission or battery-optimization requirements.
+
+## 3.5 Local project storage
+
+Projects must be stored locally on the tablet.
+
+The user must be able to:
+
+- Create a project.
+- Open a project.
+- Clone a GitHub repository.
+- Edit repository files.
+- Run code.
+- Test code.
+- Commit changes.
+- Push changes to GitHub.
+
+Avoid placing active Git repositories in Android shared storage if that causes permission or filesystem problems.
+
+Use an appropriate Termux-controlled project directory.
+
+Local development must remain possible without an active cloud development server.
+
+Internet is required for cloud AI services and GitHub synchronization, but not for executing already-installed local tools.
+
+---
+
+# PART 4 — AI CODING AGENT
+
+EXCLUSIVE must eventually have an AI coding agent integrated into Developer Studio.
+
+This is different from an ordinary chatbot that merely generates code snippets.
+
+The agent must be able to work with the actual project.
+
+Required capabilities:
+
+1. Inspect project structure.
+2. Read source files.
+3. Understand relationships between files.
+4. Search for code.
+5. Identify bugs.
+6. Explain existing code.
+7. Propose modifications.
+8. Create files.
+9. Edit files.
+10. Refactor code.
+11. Run tests.
+12. Inspect errors.
+13. Suggest fixes.
+14. Review Git changes.
+15. Explain modifications.
+
+The agent must use actual project context rather than inventing files or assuming unseen code.
+
+## 4.1 Permission system
+
+The agent must request user approval before:
+
+- Executing potentially destructive commands.
+- Deleting files.
+- Replacing large sections of code.
+- Changing environment configuration.
+- Modifying secrets.
+- Installing potentially risky tools.
+- Pushing commits.
+- Performing irreversible Git operations.
+
+Show users what the agent intends to do.
+
+Provide a reviewable change summary.
+
+Never execute arbitrary commands silently.
+
+## 4.2 Agent execution architecture
+
+The agent must distinguish between:
+
+- Cloud AI reasoning.
+- Local file access.
+- Local command execution.
+- GitHub operations.
+- Backend services.
+
+The AI model may reason in the cloud, but local development operations must execute through the local Android runtime when the user selects the local environment.
+
+Do not pretend that a cloud AI model directly has access to the tablet filesystem.
+
+Build a secure bridge between the AI agent and the local development environment.
+
+---
+
+# PART 5 — GITHUB INTEGRATION
+
+GitHub is the primary repository hosting and source-control integration.
+
+Implement a secure GitHub authorization flow.
+
+The application should support:
+
+- Connect GitHub.
+- Repository selection.
+- Repository listing.
+- Clone repository.
+- Open repository.
+- Pull changes.
+- Push changes.
+- Commit changes.
+- Branch creation.
+- Branch switching.
+- Branch comparison.
+- Change inspection.
+- Commit history.
+- Merge support where practical.
+- Conflict detection.
+- Conflict resolution assistance.
+
+A connected repository must be associated with the authenticated EXCLUSIVE user.
+
+Do not assume that Google authentication grants GitHub permissions.
+
+Use GitHub's appropriate OAuth or GitHub App authorization model.
+
+Never store GitHub access tokens in publicly accessible frontend files.
+
+The local repository and remote repository must remain distinguishable.
+
+The user must be able to understand whether they are working with local changes or synchronized remote changes.
+
+---
+
+# PART 6 — GENERAL AI PLATFORM FEATURES
+
+Build the application so the Developer Studio is only one part of a larger AI platform.
+
+## 6.1 Main AI workspace
+
+Include:
+
+- Chat interface.
+- Conversation history.
+- New chat.
+- File attachments.
+- Image input.
+- Streaming AI responses.
+- Message actions.
+- Copy response.
+- Regenerate response.
+- Edit user message.
+- Conversation search.
+- Responsive navigation.
+
+## 6.2 Research
+
+Design a research workflow that can:
+
+- Break down research questions.
+- Organize findings.
+- Compare information.
+- Summarize sources.
+- Produce structured research reports.
+
+Do not fabricate citations or claim that web research occurred when it did not.
+
+Use appropriate search integrations when implementing live research.
+
+## 6.3 Documents
+
+Support document workflows such as:
+
+- Writing.
+- Editing.
+- Summarization.
+- Rewriting.
+- Analysis.
+- Structured reports.
+- Export where technically supported.
+
+## 6.4 Learning
+
+Include an educational assistance workflow:
+
+- Explain concepts.
+- Generate examples.
+- Create exercises.
+- Review answers.
+- Provide step-by-step learning.
+- Support different knowledge levels.
+
+## 6.5 Image capabilities
+
+Design image-generation integration as a provider-based capability.
+
+Do not claim that Gemini text generation alone provides image generation.
+
+Use an appropriate image-generation service and secure API integration.
+
+## 6.6 File intelligence
+
+Allow users to upload supported files and ask questions about them.
+
+Implement appropriate file processing, validation, size limits and secure storage.
+
+Support extensible document processing.
+
+---
+
+# PART 7 — SYSTEM ARCHITECTURE
+
+Build a modular architecture.
+
+Do not place the entire application in one enormous frontend component or one backend file.
+
+The initial recommended architecture is:
+
+## Frontend
+
+React.
+
+TypeScript.
+
+A modern component-based architecture.
+
+Responsive application layout.
+
+Progressive Web App capabilities where appropriate.
+
+Android-compatible application shell.
+
+A dedicated Developer Studio interface.
+
+A provider-independent AI client layer.
+
+## Backend
+
+Python.
+
+FastAPI.
+
+REST API.
+
+WebSocket or streaming support where appropriate.
+
+Modular service architecture.
+
+Authentication and authorization.
+
+AI provider integrations.
+
+GitHub integration.
+
+Project management services.
+
+File-processing services.
+
+## Database
+
+PostgreSQL.
+
+SQLAlchemy.
+
+Alembic migrations.
+
+Relational data modeling.
+
+Appropriate indexes.
+
+Foreign-key relationships.
+
+Transaction management.
+
+Do not use SQLite as the production database.
+
+Do not silently substitute another database.
+
+## Android local development layer
+
+Termux-based local execution environment.
+
+Appropriate local editor integration.
+
+Secure localhost communication.
+
+Android native integration where required.
+
+A clearly defined runtime lifecycle.
+
+Local project filesystem access.
+
+## AI layer
+
+Gemini API initially.
+
+Provider abstraction.
+
+Streaming support.
+
+Context management.
+
+Tool execution framework.
+
+AI coding-agent orchestration.
+
+## Deployment
+
+Container-ready backend.
+
+Environment-based configuration.
+
+Production database configuration.
+
+Frontend and backend deployability.
+
+Health checks.
+
+Structured logging.
+
+Migration management.
+
+Secure secrets handling.
+
+Deployment documentation.
+
+Do not make the Android local runtime dependent on the production backend.
+
+---
+
+# PART 8 — DATABASE DESIGN
+
+Design the database according to actual application requirements.
+
+Potential entities include:
+
+- Users.
+- User profiles.
+- Authentication identities.
+- Sessions.
+- Conversations.
+- Messages.
+- Attachments.
+- Projects.
+- Project memberships.
+- GitHub connections.
+- Repository metadata.
+- AI usage records.
+- Model configurations.
+- File metadata.
+- User preferences.
+- Audit records.
+
+Do not create unnecessary tables simply to make the schema appear sophisticated.
+
+Use correct relationships.
+
+Add database constraints.
+
+Implement migrations.
+
+Protect user data through ownership and authorization checks.
+
+Never rely exclusively on frontend validation.
+
+---
+
+# PART 9 — SECURITY ENGINEERING
+
+Security must be part of the architecture from the beginning.
+
+Implement:
+
+- Secure OAuth/OIDC.
+- Session security.
+- Authorization.
+- Input validation.
+- Rate limiting.
+- CSRF protection where applicable.
+- Secure CORS configuration.
+- Secret management.
+- Safe file uploads.
+- Secure GitHub authorization.
+- Secure local runtime communication.
+- Audit logging for sensitive actions.
+- Appropriate API error handling.
+
+Do not expose API keys.
+
+Do not commit secrets.
+
+Do not hardcode production credentials.
+
+Do not expose local terminal ports to public networks.
+
+Localhost services must use appropriate authentication and origin protections.
+
+Do not allow another application or website to execute commands through the local runtime without authorization.
+
+---
+
+# PART 10 — DESIGN SYSTEM AND USER EXPERIENCE
+
+Create a professional, modern, distinctive EXCLUSIVE identity.
+
+Product identity:
+
+EXCLUSIVE AI
+
+Design direction:
+
+Modern technology platform.
+
+Premium software experience.
+
+Professional productivity interface.
+
+Clean hierarchy.
+
+Strong usability.
+
+Responsive layouts.
+
+Do not copy another company's interface or branding.
+
+The interface should feel like one coherent product.
+
+## 10.1 Main navigation
+
+Provide a clear navigation structure.
+
+Suggested sections:
+
+- Home.
+- AI Chat.
+- Research.
+- Documents.
+- Learning.
+- Images.
+- Projects.
+- Developer Studio.
+- Settings.
+
+Do not expose every advanced feature to users who do not need it.
+
+## 10.2 Developer Studio design
+
+The Developer Studio should have a professional VS Code-inspired layout.
+
+Include:
+
+- Activity bar.
+- File explorer.
+- Main editor.
+- Tabs.
+- Integrated terminal.
+- Problems panel.
+- Output panel.
+- Source control.
+- Status bar.
+- Command palette.
+- Responsive mobile and tablet layout.
+
+On tablets, make good use of available screen space.
+
+Do not simply shrink a desktop interface until it becomes unusable.
+
+Support touch interactions and appropriate keyboard behavior.
+
+## 10.3 Themes
+
+Support a theme architecture.
+
+Provide professional light and dark themes.
+
+Do not hardcode colors throughout individual components.
+
+Use centralized design tokens.
+
+## 10.4 Accessibility
+
+Support:
+
+- Readable typography.
+- Appropriate contrast.
+- Keyboard navigation.
+- Screen-reader labels where practical.
+- Responsive controls.
+- Clear loading states.
+- Error feedback.
+- Empty states.
+
+---
+
+# PART 11 — ENGINEERING QUALITY
+
+Write maintainable, testable and documented software.
+
+Use appropriate language-specific engineering standards.
+
+Do not exclude a programming language from user projects merely because the platform's backend uses Python and its frontend uses TypeScript.
+
+The application must be able to manage projects written in different languages.
+
+Requirements:
+
+- Clear module boundaries.
+- Reusable components.
+- Type safety where supported.
+- Consistent naming.
+- Dependency management.
+- Automated tests.
+- Error handling.
+- Logging.
+- Configuration management.
+- API documentation.
+- Database migrations.
+- Build verification.
+
+Do not use fake implementations.
+
+Do not leave important functionality as buttons that do nothing.
+
+Do not replace real backend operations with hardcoded frontend data.
+
+Do not report successful tests that were never executed.
+
+Do not silently ignore errors.
+
+When an integration cannot be implemented in the current environment, explain the actual limitation and create a clearly documented implementation boundary.
+
+---
+
+# PART 12 — TESTING AND ACCEPTANCE CRITERIA
+
+Every major component must have meaningful tests.
+
+## Authentication tests
+
+- Google sign-in.
+- Session creation.
+- Session expiration.
+- Logout.
+- Protected routes.
+- User ownership.
+
+## AI tests
+
+- Provider connectivity.
+- Response generation.
+- Streaming.
+- Error handling.
+- Conversation persistence.
+
+## Developer Studio tests
+
+- Editor loading.
+- File operations.
+- Project opening.
+- Terminal connectivity.
+- Command execution.
+- Output display.
+- Git operations.
+
+## Android tests
+
+The following are mandatory proof-of-concept tests on the actual Android 11 tablet:
+
+TEST 1:
+Install Termux and establish the local runtime.
+
+TEST 2:
+Start the editor locally.
+
+TEST 3:
+Open the editor inside the EXCLUSIVE development interface.
+
+TEST 4:
+Open its integrated terminal.
+
+TEST 5:
+Execute:
+
+python --version
+
+TEST 6:
+Create a file called main.py.
+
+TEST 7:
+Enter:
+
+print("EXCLUSIVE LOCAL DEVELOPMENT WORKS")
+
+TEST 8:
+Execute:
+
+python main.py
+
+Expected output:
+
+EXCLUSIVE LOCAL DEVELOPMENT WORKS
+
+TEST 9:
+Clone an existing GitHub repository.
+
+TEST 10:
+Modify a file locally and verify that the changes are visible in Git.
+
+The terminal must execute commands on the tablet, not on a remote cloud machine.
+
+Do not mark these tests as passed until they have actually been performed.
+
+---
+
+# PART 13 — IMPLEMENTATION STRATEGY
+
+Do not attempt to generate the entire platform in one uncontrolled operation.
+
+Build incrementally.
+
+However, do not use incremental development as an excuse to omit major product requirements from the architecture.
+
+All major requirements must be represented in the system design from the beginning.
+
+Use the following implementation phases.
+
+## PHASE 0 — REPOSITORY AUDIT AND ARCHITECTURE
+
+Inspect the complete repository.
+
+Identify:
+
+- Existing files.
+- Existing frameworks.
+- Existing configuration.
+- Existing dependencies.
+- Existing code.
+- Existing Git history.
+
+Produce a technical architecture plan.
+
+Identify the Android local-runtime feasibility risks.
+
+Do not overwrite the repository.
+
+## PHASE 1 — ANDROID LOCAL DEVELOPMENT PROOF OF CONCEPT
+
+Prioritize the most important technical uncertainty.
+
+Prove that:
+
+- Termux works on Android 11.
+- A local editor can run.
+- The editor can connect to the local shell.
+- The integrated terminal executes commands.
+- Python executes locally.
+- Git operates on local projects.
+
+This phase must succeed before committing to a full VS Code-style implementation.
+
+## PHASE 2 — APPLICATION FOUNDATION
+
+Build:
+
+- Frontend architecture.
+- Backend architecture.
+- Database.
+- Authentication.
+- Main application navigation.
+- Design system.
+- Settings.
+
+## PHASE 3 — GENERAL AI WORKSPACE
+
+Implement:
+
+- Gemini integration.
+- Conversations.
+- Streaming.
+- History.
+- File attachments.
+- AI service abstraction.
+
+## PHASE 4 — DEVELOPER STUDIO
+
+Implement the editor interface.
+
+Integrate the local runtime.
+
+Implement project management.
+
+Implement terminal integration.
+
+Implement Git functionality.
+
+## PHASE 5 — AI CODING AGENT
+
+Implement:
+
+- Project inspection.
+- Context collection.
+- File operations.
+- Code modification.
+- Testing.
+- Approval workflows.
+- Git-aware operations.
+
+## PHASE 6 — ADDITIONAL AI CAPABILITIES
+
+Implement research, documents, learning, image generation and other planned capabilities.
+
+## PHASE 7 — SECURITY, TESTING AND DEPLOYMENT
+
+Complete:
+
+- Security reviews.
+- Integration tests.
+- Android testing.
+- Performance improvements.
+- Deployment.
+- Monitoring.
+- Documentation.
+
+---
+
+# PART 14 — STRICT DEVELOPMENT RULES
+
+Follow these rules throughout the project.
+
+1. Never ignore the agreed business logic.
+
+2. Never remove the Android local terminal requirement.
+
+3. Never substitute GitHub Codespaces for the required local Android development environment.
+
+4. Never pretend that a cloud terminal is a local terminal.
+
+5. Never claim Termux is the editor. Termux is the local runtime.
+
+6. Never claim that code-server is the official Microsoft VS Code desktop application.
+
+7. Never promise unsupported desktop extensions will work on Android.
+
+8. Never restrict user projects to a single programming language.
+
+9. Never build only a frontend demonstration when real backend functionality is required.
+
+10. Never hardcode production API keys.
+
+11. Never expose private user projects to other users.
+
+12. Never destroy existing repository content without approval.
+
+13. Never invent completed functionality.
+
+14. Never mark unexecuted tests as successful.
+
+15. Never introduce SQLite as a production database.
+
+16. Never replace PostgreSQL without explicit technical justification and approval.
+
+17. Never make the local Android development environment dependent on cloud execution.
+
+18. Never allow the AI coding agent to silently perform destructive actions.
+
+19. Never put the entire application into one source file.
+
+20. Never sacrifice maintainability for the appearance of rapid progress.
+
+21. Keep documentation updated as architecture changes.
+
+22. Explain significant architectural decisions.
+
+23. Identify technical blockers honestly.
+
+24. Use real implementations wherever possible.
+
+25. Preserve backward compatibility where practical.
+
+---
+
+# PART 15 — REQUIRED FIRST RESPONSE
+
+Before generating or changing code, complete PHASE 0.
+
+Inspect the repository and provide:
+
+1. Repository audit.
+2. Existing project structure.
+3. Recommended architecture.
+4. Frontend technology.
+5. Backend technology.
+6. Database technology.
+7. Gemini integration architecture.
+8. Android local-runtime architecture.
+9. GitHub integration architecture.
+10. Security architecture.
+11. Implementation phases.
+12. Technical risks.
+13. First proof-of-concept test.
+
+Clearly distinguish between:
+
+- Features that can be implemented immediately.
+- Features that require external credentials.
+- Features that require Android device testing.
+- Features that require additional native Android integration.
+- Features that are technically unsupported or uncertain.
+
+Do not claim to have inspected files that you cannot access.
+
+Do not fabricate repository contents.
+
+Do not start replacing the repository with a generated template.
+
+After presenting the audit, begin implementation in controlled phases.
+
+---
+
+# FINAL PRODUCT VISION
+
+EXCLUSIVE AI must become a unified AI platform.
+
+An ordinary user should be able to open EXCLUSIVE and use its AI capabilities without encountering developer complexity.
+
+A software engineer should be able to enter Developer Studio and experience a professional coding environment.
+
+On Android, the developer must be able to work with local project files and execute commands through an integrated terminal connected to the tablet's local Termux runtime.
+
+The AI coding agent must be capable of understanding and working with actual repositories.
+
+The application must support projects written in different programming languages.
+
+The system must be secure, modular, scalable and maintainable.
+
+Build EXCLUSIVE as a serious software product.
+
+Do not compromise the agreed architecture or business logic for the sake of producing a quick visual demonstration.

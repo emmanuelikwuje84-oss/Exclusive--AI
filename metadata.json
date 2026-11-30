@@ -1,0 +1,8 @@
+{
+  "name": "Exclusive--AI",
+  "description": "EXCLUSIVE AI — Unified AI platform with Google Auth, Gemini AI workspace, GitHub integration, and local Android Termux Developer Studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
