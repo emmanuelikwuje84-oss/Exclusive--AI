@@ -25,62 +25,85 @@ const WORKSPACES: Array<{
   {
     id: 'chat',
     title: 'AI Chat',
-    description: 'Streaming conversations with file attachments, image analysis, and message editing.',
+    description: 'Conversations with multi-file uploads, photo & video analysis, and message editing.',
     icon: MessageSquare,
   },
   {
     id: 'research',
     title: 'Research',
-    description: 'Break down complex questions with grounded web search and structured reports.',
+    description: 'Break down complex topics into structured briefs with verified citations.',
     icon: Globe,
   },
   {
     id: 'documents',
     title: 'Documents',
-    description: 'Draft, rewrite, summarize, and export structured reports cleanly.',
+    description: 'Draft, rewrite, summarize, and export polished Markdown or plain-text reports.',
     icon: FileText,
   },
   {
     id: 'learning',
     title: 'Learning',
-    description: 'Step-by-step explanations, worked examples, exercises, and answer review.',
+    description: 'Step-by-step explanations, worked examples, practice exercises, and answer review.',
     icon: BookOpen,
   },
   {
     id: 'images',
     title: 'Images',
-    description: 'Provider-isolated image generation workflow and prompt crafting.',
+    description: 'Create visual assets from descriptive text prompts in a dedicated studio.',
     icon: ImageIcon,
   },
   {
     id: 'projects',
     title: 'Projects & GitHub',
-    description: 'Create multi-language projects or connect GitHub repositories separately.',
+    description: 'Organize multi-language software projects and connect GitHub repositories.',
     icon: FolderGit2,
   },
 ];
 
 export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
-  const { user } = useAuth();
+  const { user, openAuthModal } = useAuth();
+
+  const authLabel =
+    user?.authMode === 'google'
+      ? 'Google Account'
+      : user?.authMode === 'apple'
+      ? 'Apple Account'
+      : user?.authMode === 'email'
+      ? 'EXCLUSIVE Account'
+      : 'Temporary Guest Session';
 
   return (
-    <div className="max-w-5xl mx-auto px-6 py-10 space-y-10">
-      <section className="space-y-4">
-        <p className="text-xs font-medium text-[var(--text-muted)]">
-          Signed in as {user?.displayName} · {user?.authMode === 'google' ? 'Google Account' : 'Local Preview Session'}
-        </p>
-        <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight max-w-2xl">
-          One unified workspace for everyday intelligence and serious software engineering.
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-10">
+      <section className="p-6 sm:p-8 rounded-3xl glass-floating space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs font-medium text-[var(--text-secondary)]">
+            {user?.displayName || 'User'} &middot; {authLabel}
+          </p>
+          {user?.isGuest && (
+            <button
+              type="button"
+              onClick={openAuthModal}
+              className="text-xs font-medium text-[var(--accent-electric)] hover:underline cursor-pointer"
+            >
+              Sign in to save work
+            </button>
+          )}
+        </div>
+
+        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight max-w-2xl text-[var(--text-primary)]">
+          Intelligence without limits, unified with serious software engineering.
         </h1>
-        <p className="text-base text-[var(--text-secondary)] max-w-2xl leading-relaxed">
-          Start a conversation, research with real web sources, write structured documents, or enter
-          Developer Studio for multi-language coding and local Android Termux execution.
+
+        <p className="text-sm sm:text-base text-[var(--text-secondary)] max-w-2xl leading-relaxed">
+          Move seamlessly between conversations, research reports, documents, interactive learning,
+          and a full multi-language Developer Studio with local Android Termux execution.
         </p>
-        <div className="flex flex-wrap items-center gap-3 pt-2">
+
+        <div className="flex flex-wrap items-center gap-3 pt-1">
           <button
             type="button"
             onClick={() => onNavigate('chat')}
-            className="min-h-[44px] px-5 py-2.5 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-contrast)] text-sm font-medium inline-flex items-center gap-2 cursor-pointer"
+            className="min-h-[44px] px-5 py-2.5 rounded-2xl glass-btn-primary text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
           >
             <span>Start AI Chat</span>
             <ArrowRight className="w-4 h-4" />
@@ -88,10 +111,10 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
           <button
             type="button"
             onClick={() => onNavigate('studio')}
-            className="min-h-[44px] px-5 py-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-sm font-medium inline-flex items-center gap-2 cursor-pointer"
+            className="min-h-[44px] px-5 py-2.5 rounded-2xl glass-btn-secondary text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
           >
-            <Code2 className="w-4 h-4" />
-            <span>Enter Developer Studio</span>
+            <Code2 className="w-4 h-4 text-[var(--accent-electric)]" />
+            <span>Open Developer Studio</span>
           </button>
         </div>
       </section>
@@ -104,16 +127,18 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               key={item.id}
               type="button"
               onClick={() => onNavigate(item.id)}
-              className="text-left p-5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] transition-colors space-y-2.5 cursor-pointer"
+              className="text-left p-5 rounded-2xl glass-panel hover:border-[var(--glass-border-strong)] transition-all space-y-3 cursor-pointer group"
             >
               <div className="flex items-center justify-between">
-                <Icon className="w-5 h-5 text-[var(--text-secondary)]" />
-                <ArrowRight className="w-4 h-4 text-[var(--text-muted)]" />
+                <div className="w-9 h-9 rounded-xl glass-panel flex items-center justify-center">
+                  <Icon className="w-4 h-4 text-[var(--accent-electric)]" />
+                </div>
+                <ArrowRight className="w-4 h-4 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] transition-colors" />
               </div>
               <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
                 {item.title}
               </h2>
-              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+              <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
                 {item.description}
               </p>
             </button>

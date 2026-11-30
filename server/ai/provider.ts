@@ -1,8 +1,10 @@
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { config } from '../config.ts';
+import { store } from '../store.ts';
 import type { AttachmentInput } from '../types.ts';
 
 export interface AIRequestPayload {
+  userId?: string;
   model: string;
   systemInstruction?: string;
   history: Array<{ role: 'user' | 'assistant'; content: string }>;
@@ -38,20 +40,135 @@ export function normalizeModel(model?: string): string {
   return 'gemini-4-hydrogen';
 }
 
-function buildParts(prompt: string, attachments: AttachmentInput[] = []) {
-  const parts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [];
+export function sanitizeCustomerError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err || '');
+  const lower = raw.toLowerCase();
+  if (
+    lower.includes('api_key') ||
+    lower.includes('api key') ||
+    lower.includes('permission_denied') ||
+    lower.includes('not configured')
+  ) {
+    return 'EXCLUSIVE AI intelligence service is temporarily unavailable due to server configuration.';
+  }
+  if (lower.includes('resource_exhausted') || lower.includes('429') || lower.includes('quota')) {
+    return 'EXCLUSIVE AI is experiencing high demand. Please wait a moment and try again.';
+  }
+  if (lower.includes('unsupported') || lower.includes('invalid argument') || lower.includes('codec')) {
+    return 'One of the attached media files uses a format or size that cannot be processed right now.';
+  }
+  return raw
+    .replace(/gemini[\w.-]*/gi, 'EXCLUSIVE AI')
+    .replace(/google\s+genai/gi, 'EXCLUSIVE AI')
+    .replace(/GEMINI_API_KEY/g, 'server credentials') || 'EXCLUSIVE AI encountered an error processing your request.';
+}
 
-  for (const att of attachments) {
-    if (att.base64Data && att.mimeType.startsWith('image/')) {
+type ContentPart =
+  | { text: string }
+  | { inlineData: { mimeType: string; data: string } }
+  | { fileData: { mimeType: string; fileUri: string } };
+
+async function uploadLargeMediaToEngine(
+  ai: GoogleGenAI,
+  buffer: Buffer,
+  mimeType: string,
+  displayName: string
+): Promise<{ mimeType: string; fileUri: string }> {
+  const bytes = new Uint8Array(buffer);
+  const blob = new Blob([bytes], { type: mimeType });
+  const uploaded = await ai.files.upload({
+    file: blob,
+    config: { mimeType, displayName },
+  });
+
+  if (!uploaded.name) {
+    throw new Error('Media upload did not return a file reference.');
+  }
+
+  let fileMeta = uploaded;
+  const maxPolls = 20;
+  for (let i = 0; i < maxPolls; i += 1) {
+    const state = String(fileMeta.state || '').toUpperCase();
+    if (state === 'ACTIVE') break;
+    if (state === 'FAILED') {
+      throw new Error('Attached video format could not be processed.');
+    }
+    await new Promise((r) => setTimeout(r, 1000));
+    fileMeta = await ai.files.get({ name: uploaded.name });
+  }
+
+  if (!fileMeta.uri) {
+    throw new Error('Attached media is not ready for analysis.');
+  }
+
+  return {
+    mimeType: fileMeta.mimeType || mimeType,
+    fileUri: fileMeta.uri,
+  };
+}
+
+async function buildParts(
+  ai: GoogleGenAI,
+  userId: string | undefined,
+  prompt: string,
+  attachments: AttachmentInput[] = []
+): Promise<ContentPart[]> {
+  const parts: ContentPart[] = [];
+
+  for (const att of attachments.slice(0, 8)) {
+    let resolvedMime = att.mimeType;
+    let resolvedName = att.name;
+    let contentText = att.contentText;
+    let buffer: Buffer | undefined;
+
+    if (att.id && userId) {
+      const stored = await store.getAttachment(userId, att.id);
+      if (stored) {
+        resolvedMime = stored.mimeType;
+        resolvedName = stored.name;
+        contentText = stored.contentText ?? contentText;
+        buffer = stored.buffer;
+      }
+    }
+
+    if (!buffer && att.base64Data) {
+      buffer = Buffer.from(att.base64Data, 'base64');
+    }
+
+    if (resolvedMime.startsWith('image/') && buffer) {
       parts.push({
         inlineData: {
-          mimeType: att.mimeType,
-          data: att.base64Data,
+          mimeType: resolvedMime,
+          data: buffer.toString('base64'),
         },
       });
-    } else if (att.contentText) {
+    } else if (resolvedMime === 'application/pdf' && buffer) {
+      if (buffer.byteLength <= 12 * 1024 * 1024) {
+        parts.push({
+          inlineData: {
+            mimeType: 'application/pdf',
+            data: buffer.toString('base64'),
+          },
+        });
+      } else {
+        const uploaded = await uploadLargeMediaToEngine(ai, buffer, 'application/pdf', resolvedName);
+        parts.push({ fileData: uploaded });
+      }
+    } else if (resolvedMime.startsWith('video/') && buffer) {
+      if (buffer.byteLength <= 10 * 1024 * 1024) {
+        parts.push({
+          inlineData: {
+            mimeType: resolvedMime,
+            data: buffer.toString('base64'),
+          },
+        });
+      } else {
+        const uploaded = await uploadLargeMediaToEngine(ai, buffer, resolvedMime, resolvedName);
+        parts.push({ fileData: uploaded });
+      }
+    } else if (contentText) {
       parts.push({
-        text: `\n[Attached file: ${att.name} (${att.mimeType})]\n\`\`\`\n${att.contentText.slice(0, 40000)}\n\`\`\`\n`,
+        text: `\n[Attached file: ${resolvedName} (${resolvedMime})]\n\`\`\`\n${contentText.slice(0, 45000)}\n\`\`\`\n`,
       });
     }
   }
@@ -60,11 +177,8 @@ function buildParts(prompt: string, attachments: AttachmentInput[] = []) {
   return parts;
 }
 
-function buildContents(payload: AIRequestPayload) {
-  const contents: Array<{
-    role: 'user' | 'model';
-    parts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }>;
-  }> = [];
+async function buildContents(ai: GoogleGenAI, payload: AIRequestPayload) {
+  const contents: Array<{ role: 'user' | 'model'; parts: ContentPart[] }> = [];
 
   for (const msg of payload.history) {
     contents.push({
@@ -75,7 +189,7 @@ function buildContents(payload: AIRequestPayload) {
 
   contents.push({
     role: 'user',
-    parts: buildParts(payload.prompt, payload.attachments),
+    parts: await buildParts(ai, payload.userId, payload.prompt, payload.attachments),
   });
 
   return contents;
@@ -88,8 +202,8 @@ function mapThinkingLevel(level?: string): ThinkingLevel | undefined {
   return undefined;
 }
 
-export class GeminiAIProvider implements AIProvider {
-  readonly name = 'gemini';
+export class ExclusiveAIEngine implements AIProvider {
+  readonly name = 'exclusive-engine';
 
   isConfigured(): boolean {
     return Boolean(config.geminiApiKey);
@@ -97,7 +211,7 @@ export class GeminiAIProvider implements AIProvider {
 
   private getClient(): GoogleGenAI {
     if (!config.geminiApiKey) {
-      throw new Error('Gemini API key is not configured on the server.');
+      throw new Error('AI service credentials are not configured on the server.');
     }
     return new GoogleGenAI({
       apiKey: config.geminiApiKey,
@@ -116,7 +230,7 @@ export class GeminiAIProvider implements AIProvider {
 
     const response = await ai.models.generateContent({
       model,
-      contents: buildContents(payload),
+      contents: await buildContents(ai, payload),
       config: {
         systemInstruction: payload.systemInstruction,
         ...(payload.useSearchGrounding ? { tools: [{ googleSearch: {} }] } : {}),
@@ -156,7 +270,7 @@ export class GeminiAIProvider implements AIProvider {
 
       const responseStream = await ai.models.generateContentStream({
         model,
-        contents: buildContents(payload),
+        contents: await buildContents(ai, payload),
         config: {
           systemInstruction: payload.systemInstruction,
           ...(payload.useSearchGrounding ? { tools: [{ googleSearch: {} }] } : {}),
@@ -196,10 +310,9 @@ export class GeminiAIProvider implements AIProvider {
       yield { type: 'usage', usage: { inputTokens, outputTokens } };
       yield { type: 'done' };
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Gemini streaming request failed';
-      yield { type: 'error', error: message };
+      yield { type: 'error', error: sanitizeCustomerError(err) };
     }
   }
 }
 
-export const aiProvider: AIProvider = new GeminiAIProvider();
+export const aiProvider: AIProvider = new ExclusiveAIEngine();

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   BookOpen,
   Code2,
@@ -8,14 +8,21 @@ import {
   Home,
   Image as ImageIcon,
   LogOut,
+  Menu,
   MessageSquare,
-  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Search,
   Settings,
-  Sun,
+  Trash2,
+  UserPlus,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { useTheme } from '../contexts/ThemeContext';
+import { useChat } from '../contexts/ChatContext';
 import type { NavSection } from '../types';
+import { ExclusiveLogo } from './ExclusiveLogo';
 
 interface LayoutProps {
   active: NavSection;
@@ -23,205 +30,364 @@ interface LayoutProps {
   children: React.ReactNode;
 }
 
-const NAV_ITEMS: Array<{
+const WORKSPACE_ITEMS: Array<{
   id: NavSection;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-  group: 'general' | 'developer' | 'system';
 }> = [
-  { id: 'home', label: 'Home', icon: Home, group: 'general' },
-  { id: 'chat', label: 'AI Chat', icon: MessageSquare, group: 'general' },
-  { id: 'research', label: 'Research', icon: Globe, group: 'general' },
-  { id: 'documents', label: 'Documents', icon: FileText, group: 'general' },
-  { id: 'learning', label: 'Learning', icon: BookOpen, group: 'general' },
-  { id: 'images', label: 'Images', icon: ImageIcon, group: 'general' },
-  { id: 'projects', label: 'Projects', icon: FolderGit2, group: 'developer' },
-  { id: 'studio', label: 'Developer Studio', icon: Code2, group: 'developer' },
-  { id: 'settings', label: 'Settings', icon: Settings, group: 'system' },
+  { id: 'home', label: 'Home', icon: Home },
+  { id: 'chat', label: 'AI Chat', icon: MessageSquare },
+  { id: 'projects', label: 'Projects', icon: FolderGit2 },
+  { id: 'research', label: 'Research', icon: Globe },
+  { id: 'documents', label: 'Documents', icon: FileText },
+  { id: 'learning', label: 'Learning', icon: BookOpen },
+  { id: 'images', label: 'Images', icon: ImageIcon },
+  { id: 'studio', label: 'Developer Studio', icon: Code2 },
+  { id: 'settings', label: 'Settings', icon: Settings },
+];
+
+const MOBILE_TABS: Array<{
+  id: NavSection;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { id: 'chat', label: 'Chat', icon: MessageSquare },
+  { id: 'research', label: 'Research', icon: Globe },
+  { id: 'documents', label: 'Docs', icon: FileText },
+  { id: 'studio', label: 'Studio', icon: Code2 },
+  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 export const Layout: React.FC<LayoutProps> = ({ active, onNavigate, children }) => {
-  const { user, logout } = useAuth();
-  const { theme, toggleTheme } = useTheme();
-  const isStudio = active === 'studio';
-  const currentLabel = NAV_ITEMS.find((i) => i.id === active)?.label || 'Home';
+  const { user, logout, openAuthModal, guestMessages, clearGuestConversation } = useAuth();
+  const {
+    conversations,
+    activeConversationId,
+    searchQuery,
+    setSearchQuery,
+    selectConversation,
+    startNewChat,
+    deleteConversation,
+  } = useChat();
 
-  return (
-    <div className="h-screen w-full flex flex-col md:flex-row bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-hidden">
-      {/* Desktop & Tablet Sidebar */}
-      <aside className="hidden md:flex md:flex-col w-60 shrink-0 border-r border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-        <div className="h-14 px-5 flex items-center border-b border-[var(--border-hairline)]">
-          <button
-            type="button"
-            onClick={() => onNavigate('home')}
-            className="font-display text-base font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            EXCLUSIVE AI
-          </button>
-        </div>
+  const [collapsed, setCollapsed] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6" aria-label="Main navigation">
-          <div className="space-y-1">
-            {NAV_ITEMS.filter((i) => i.group === 'general').map((item) => {
-              const Icon = item.icon;
-              const isActive = active === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onNavigate(item.id)}
-                  className={`w-full min-h-[40px] px-3 py-2 rounded-lg flex items-center gap-3 text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                    isActive
-                      ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{item.label}</span>
-                </button>
-              );
-            })}
+  const handleSelectSection = (sec: NavSection) => {
+    onNavigate(sec);
+    setDrawerOpen(false);
+  };
+
+  const handleNewChat = () => {
+    startNewChat();
+    onNavigate('chat');
+    setDrawerOpen(false);
+  };
+
+  const handleOpenConversation = (id: string) => {
+    selectConversation(id);
+    onNavigate('chat');
+    setDrawerOpen(false);
+  };
+
+  const renderSidebarInner = (isCollapsed: boolean) => (
+    <div className="h-full flex flex-col">
+      {/* Brand + Collapse Toggle */}
+      <div className="h-14 px-3 border-b border-[var(--glass-border)] flex items-center justify-between gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={() => handleSelectSection('home')}
+          className="cursor-pointer min-w-0"
+          aria-label="EXCLUSIVE AI Home"
+        >
+          <ExclusiveLogo compact={isCollapsed} />
+        </button>
+        <button
+          type="button"
+          onClick={() => setCollapsed((prev) => !prev)}
+          aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className="hidden md:flex w-8 h-8 rounded-xl items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer shrink-0"
+        >
+          {isCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+        </button>
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(false)}
+          aria-label="Close navigation"
+          className="md:hidden w-8 h-8 rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Primary New Chat + Search */}
+      <div className="p-3 space-y-2.5 shrink-0">
+        <button
+          type="button"
+          onClick={handleNewChat}
+          title="New Chat"
+          className={`w-full min-h-[40px] rounded-xl glass-btn-primary text-xs font-semibold flex items-center ${
+            isCollapsed ? 'justify-center px-0' : 'justify-center gap-2 px-3'
+          } cursor-pointer`}
+        >
+          <Plus className="w-4 h-4 shrink-0" />
+          {!isCollapsed && <span>New Chat</span>}
+        </button>
+
+        {!isCollapsed && !user?.isGuest && (
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search chats..."
+              aria-label="Search conversations"
+              className="w-full min-h-[36px] pl-8 pr-3 rounded-xl glass-input text-xs"
+            />
           </div>
+        )}
+      </div>
 
-          <div className="pt-3 border-t border-[var(--border-hairline)] space-y-1">
-            <div className="px-3 pb-1 text-xs font-medium text-[var(--text-muted)]">
-              Engineering
+      {/* Scrollable Middle: Workspaces & Recent Conversations */}
+      <div className="flex-1 overflow-y-auto px-2.5 pb-3 space-y-4">
+        <nav aria-label="Workspace navigation" className="space-y-0.5">
+          {!isCollapsed && (
+            <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Workspaces
             </div>
-            {NAV_ITEMS.filter((i) => i.group === 'developer').map((item) => {
-              const Icon = item.icon;
-              const isActive = active === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onNavigate(item.id)}
-                  className={`w-full min-h-[40px] px-3 py-2 rounded-lg flex items-center gap-3 text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                    isActive
-                      ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="pt-3 border-t border-[var(--border-hairline)] space-y-1">
-            {NAV_ITEMS.filter((i) => i.group === 'system').map((item) => {
-              const Icon = item.icon;
-              const isActive = active === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onNavigate(item.id)}
-                  className={`w-full min-h-[40px] px-3 py-2 rounded-lg flex items-center gap-3 text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                    isActive
-                      ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          )}
+          {WORKSPACE_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = active === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                title={item.label}
+                onClick={() => handleSelectSection(item.id)}
+                className={`w-full min-h-[38px] px-2.5 rounded-xl text-xs font-medium flex items-center ${
+                  isCollapsed ? 'justify-center' : 'gap-2.5'
+                } transition-colors cursor-pointer ${
+                  isActive
+                    ? 'bg-[rgba(52,120,246,0.20)] border border-[var(--glass-border-strong)] text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] border border-transparent'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                {!isCollapsed && <span className="truncate">{item.label}</span>}
+              </button>
+            );
+          })}
         </nav>
 
-        {user && (
-          <div className="p-3 border-t border-[var(--border-hairline)] flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="text-xs font-medium text-[var(--text-primary)] truncate">
-                {user.displayName}
-              </div>
-              <div className="text-xs text-[var(--text-muted)] truncate">{user.email}</div>
+        {!isCollapsed && (
+          <div className="space-y-1.5 pt-2 border-t border-[var(--glass-border)]">
+            <div className="px-2 flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                {user?.isGuest ? 'Guest Session' : 'Recent Conversations'}
+              </span>
             </div>
+
+            {user?.isGuest ? (
+              <div className="p-3 rounded-2xl glass-panel space-y-2.5">
+                <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                  Temporary chat mode is active. Guest messages stay only in this session and are
+                  never saved to a database.
+                </p>
+                {guestMessages.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearGuestConversation();
+                      onNavigate('chat');
+                    }}
+                    className="w-full min-h-[34px] px-2.5 rounded-xl glass-btn-secondary text-[11px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Clear Temporary Chat</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={openAuthModal}
+                  className="w-full min-h-[36px] px-2.5 rounded-xl glass-btn-primary text-[11px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  <span>Sign In to Save History</span>
+                </button>
+              </div>
+            ) : conversations.length === 0 ? (
+              <div className="px-2 py-2 text-xs text-[var(--text-muted)]">
+                No conversations yet.
+              </div>
+            ) : (
+              <div className="space-y-0.5">
+                {conversations.slice(0, 20).map((conv) => (
+                  <div
+                    key={conv.id}
+                    className={`group flex items-center gap-1 rounded-xl px-2 py-1.5 text-xs ${
+                      active === 'chat' && activeConversationId === conv.id
+                        ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)] font-medium border border-[var(--glass-border)]'
+                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] border border-transparent'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleOpenConversation(conv.id)}
+                      className="flex-1 text-left truncate cursor-pointer py-0.5"
+                    >
+                      {conv.title}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Delete ${conv.title}`}
+                      onClick={() => void deleteConversation(conv.id)}
+                      className="opacity-0 group-hover:opacity-100 p-1 rounded-lg text-[var(--text-muted)] hover:text-red-400 cursor-pointer shrink-0"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Account Footer */}
+      <div className="p-3 border-t border-[var(--glass-border)] shrink-0">
+        {isCollapsed ? (
+          <div className="flex flex-col items-center gap-2">
+            <button
+              type="button"
+              onClick={user?.isGuest ? openAuthModal : () => handleSelectSection('settings')}
+              title={user?.displayName || 'Account'}
+              className="w-9 h-9 rounded-xl glass-panel flex items-center justify-center text-xs font-semibold text-[var(--accent-electric)] cursor-pointer"
+            >
+              {(user?.displayName || 'E').slice(0, 1).toUpperCase()}
+            </button>
             <button
               type="button"
               onClick={() => void logout()}
-              title="Sign out"
-              aria-label="Sign out"
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer shrink-0"
+              title="Sign Out"
+              aria-label="Sign Out"
+              className="w-9 h-9 rounded-xl glass-btn-secondary flex items-center justify-center text-[var(--text-secondary)] cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>
           </div>
+        ) : (
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => (user?.isGuest ? openAuthModal() : handleSelectSection('settings'))}
+              className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer group"
+            >
+              <div className="w-8 h-8 rounded-xl glass-panel flex items-center justify-center text-xs font-bold text-[var(--accent-electric)] shrink-0">
+                {(user?.displayName || 'E').slice(0, 1).toUpperCase()}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-semibold text-[var(--text-primary)] truncate group-hover:text-[var(--accent-electric)] transition-colors">
+                  {user?.displayName || 'User'}
+                </div>
+                <div className="text-[11px] text-[var(--text-muted)] truncate">
+                  {user?.isGuest ? 'Guest · Sign In' : user?.email}
+                </div>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => void logout()}
+              title={user?.isGuest ? 'Exit Guest Session' : 'Sign Out'}
+              aria-label={user?.isGuest ? 'Exit Guest Session' : 'Sign Out'}
+              className="w-8 h-8 rounded-xl glass-btn-secondary flex items-center justify-center text-[var(--text-secondary)] hover:text-red-400 cursor-pointer shrink-0"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          </div>
         )}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="h-screen w-screen flex exclusive-ambient-bg text-[var(--text-primary)] overflow-hidden">
+      {/* Desktop / Tablet Collapsible Glass Sidebar */}
+      <aside
+        className={`hidden md:flex flex-col shrink-0 glass-sidebar transition-all duration-200 ${
+          collapsed ? 'w-16' : 'w-68'
+        }`}
+      >
+        {renderSidebarInner(collapsed)}
       </aside>
+
+      {/* Mobile Slide-Over Glass Drawer */}
+      {drawerOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm md:hidden flex"
+          onClick={() => setDrawerOpen(false)}
+        >
+          <aside
+            className="w-72 max-w-[85vw] h-full glass-sidebar flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {renderSidebarInner(false)}
+          </aside>
+        </div>
+      )}
 
       {/* Main Content Shell */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
-        {/* Top Bar: 3 clean zones */}
-        <header className="h-14 px-4 md:px-6 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between gap-6 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="md:hidden font-display text-sm font-bold text-[var(--text-primary)] whitespace-nowrap shrink-0">
-              EXCLUSIVE
-            </span>
-            <span className="text-sm font-medium text-[var(--text-secondary)] truncate">
-              {currentLabel}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label="Toggle light or dark theme"
-              className="min-h-[40px] min-w-[40px] px-2.5 rounded-lg border border-[var(--border-hairline)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
-            >
-              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
-            {!isStudio && (
-              <button
-                type="button"
-                onClick={() => onNavigate('studio')}
-                className="min-h-[40px] px-4 py-2 rounded-lg text-xs font-medium bg-[var(--accent-primary)] text-[var(--accent-contrast)] whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Open Developer Studio
-              </button>
-            )}
-          </div>
+        {/* Compact Mobile Top Header */}
+        <header className="h-12 px-3 border-b border-[var(--glass-border)] glass-floating flex md:hidden items-center justify-between gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open navigation menu"
+            className="w-9 h-9 rounded-xl glass-btn-secondary flex items-center justify-center cursor-pointer"
+          >
+            <Menu className="w-4 h-4" />
+          </button>
+          <span className="font-display text-sm font-bold tracking-wide text-[var(--text-primary)]">
+            EXCLUSIVE AI
+          </span>
+          <button
+            type="button"
+            onClick={handleNewChat}
+            aria-label="New Chat"
+            className="w-9 h-9 rounded-xl glass-btn-secondary flex items-center justify-center cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+          </button>
         </header>
 
-        <main className={`flex-1 min-h-0 ${isStudio ? 'overflow-hidden' : 'overflow-y-auto'} pb-16 md:pb-0`}>
-          {children}
-        </main>
-      </div>
+        <main className="flex-1 overflow-y-auto min-h-0">{children}</main>
 
-      {/* Mobile Bottom Navigation */}
-      <nav
-        aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-14 bg-[var(--bg-surface)] border-t border-[var(--border-hairline)] grid grid-cols-5 items-center"
-      >
-        {(
-          [
-            { id: 'home', label: 'Home', icon: Home },
-            { id: 'chat', label: 'Chat', icon: MessageSquare },
-            { id: 'research', label: 'Research', icon: Globe },
-            { id: 'studio', label: 'Studio', icon: Code2 },
-            { id: 'settings', label: 'Settings', icon: Settings },
-          ] as const
-        ).map((item) => {
-          const Icon = item.icon;
-          const isActive = active === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onNavigate(item.id)}
-              className={`h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium cursor-pointer ${
-                isActive ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-      </nav>
+        {/* Compact Mobile Bottom Thumb Bar (<= 15% viewport height) */}
+        <nav
+          aria-label="Quick navigation"
+          className="md:hidden h-14 px-2 border-t border-[var(--glass-border)] glass-floating grid grid-cols-5 items-center shrink-0"
+        >
+          {MOBILE_TABS.map((item) => {
+            const Icon = item.icon;
+            const isActive = active === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelectSection(item.id)}
+                className={`h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium cursor-pointer ${
+                  isActive ? 'text-[var(--accent-electric)]' : 'text-[var(--text-muted)]'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span className="truncate">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
     </div>
   );
 };

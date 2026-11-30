@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ExternalLink, Globe, Loader2 } from 'lucide-react';
+import { MessageContent } from '../components/MessageContent';
 import { api } from '../lib/api';
 
 export const ResearchPage: React.FC = () => {
@@ -17,35 +18,32 @@ export const ResearchPage: React.FC = () => {
     setError(null);
     try {
       const res = await api.ai.research(query.trim(), depth);
-      setReport(res.report);
-      setCitations(res.citations);
+      setReport(res.report || '');
+      setCitations(Array.isArray(res?.citations) ? res.citations : []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Research request failed');
+      setError(err instanceof Error ? err.message : 'Research request could not be completed.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-6 py-8 space-y-6">
-      <div className="space-y-2">
-        <h1 className="font-display text-2xl font-bold">Grounded Research</h1>
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <div className="space-y-1.5">
+        <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">Research</h1>
         <p className="text-sm text-[var(--text-secondary)]">
-          Breaks down complex questions using Gemini with live Google Search grounding. Only
-          verified search sources are listed below.
+          Investigate complex topics with live source retrieval and structured EXCLUSIVE AI
+          synthesis.
         </p>
       </div>
 
-      <form
-        onSubmit={handleResearch}
-        className="p-5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-4"
-      >
+      <form onSubmit={handleResearch} className="p-5 sm:p-6 rounded-3xl glass-floating space-y-4">
         <textarea
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           rows={3}
           placeholder="Enter a research question to investigate, compare, and summarize..."
-          className="w-full p-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-sm text-[var(--text-primary)]"
+          className="w-full p-3.5 rounded-2xl glass-input text-sm"
         />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -54,10 +52,8 @@ export const ResearchPage: React.FC = () => {
                 key={mode}
                 type="button"
                 onClick={() => setDepth(mode)}
-                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium capitalize cursor-pointer ${
-                  depth === mode
-                    ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
-                    : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
+                className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-medium capitalize cursor-pointer transition-all ${
+                  depth === mode ? 'glass-btn-primary' : 'glass-btn-secondary'
                 }`}
               >
                 {mode}
@@ -67,33 +63,33 @@ export const ResearchPage: React.FC = () => {
           <button
             type="submit"
             disabled={loading || !query.trim()}
-            className="min-h-[40px] px-4 py-2 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-contrast)] text-sm font-medium inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+            className="min-h-[42px] px-5 py-2 rounded-xl glass-btn-primary text-xs sm:text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Globe className="w-4 h-4" />}
-            <span>{loading ? 'Researching...' : 'Run Grounded Research'}</span>
+            <span>{loading ? 'Researching...' : 'Run Research'}</span>
           </button>
         </div>
       </form>
 
       {error && (
-        <div className="p-4 rounded-xl border border-red-500/40 bg-red-500/10 text-sm text-red-400">
+        <div className="p-4 rounded-2xl glass-panel border-red-400/40 bg-red-500/12 text-xs sm:text-sm text-red-200">
           {error}
         </div>
       )}
 
       {report && (
-        <div className="space-y-6">
-          <div className="p-6 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] whitespace-pre-wrap text-sm leading-relaxed">
-            {report}
+        <div className="space-y-5">
+          <div className="p-6 rounded-3xl glass-panel">
+            <MessageContent content={report} />
           </div>
 
-          <div className="p-5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-3">
-            <h2 className="font-display text-sm font-semibold">
+          <div className="p-5 rounded-3xl glass-panel space-y-3">
+            <h2 className="font-display text-sm font-semibold text-[var(--text-primary)]">
               Verified Sources ({citations.length})
             </h2>
             {citations.length === 0 ? (
               <p className="text-xs text-[var(--text-muted)]">
-                No external web grounding links were returned for this query.
+                No external web references were returned for this query.
               </p>
             ) : (
               <ul className="space-y-2">
@@ -103,7 +99,7 @@ export const ResearchPage: React.FC = () => {
                       href={c.uri}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-xs text-[var(--accent-blue)] hover:underline inline-flex items-center gap-1.5 break-all"
+                      className="text-xs text-[var(--accent-electric)] hover:underline inline-flex items-center gap-1.5 break-all"
                     >
                       <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                       <span>{c.title}</span>

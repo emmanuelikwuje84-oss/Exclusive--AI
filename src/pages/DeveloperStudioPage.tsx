@@ -8,7 +8,6 @@ import {
   Command,
   FileCode2,
   FilePlus,
-  FolderPlus,
   GitBranch,
   Play,
   RefreshCw,
@@ -17,6 +16,7 @@ import {
   Smartphone,
   Terminal as TerminalIcon,
   Trash2,
+  UserPlus,
   X,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -33,7 +33,7 @@ type ActivityTab = 'explorer' | 'search' | 'git' | 'agent';
 type BottomTab = 'terminal' | 'output' | 'problems';
 
 export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initialProjectId }) => {
-  const { preferences, termuxToken } = useAuth();
+  const { user, preferences, termuxToken, openAuthModal } = useAuth();
   const { theme } = useTheme();
 
   const [runtimeMode, setRuntimeMode] = useState<'cloud-sandbox' | 'termux-local'>('cloud-sandbox');
@@ -60,7 +60,7 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
   const [terminalLines, setTerminalLines] = useState<Array<{ kind: 'cmd' | 'out' | 'err' | 'info'; text: string }>>([
     {
       kind: 'info',
-      text: 'EXCLUSIVE Developer Studio ready. Switch to Termux Local (127.0.0.1:4789) for tablet execution, or use Cloud Sandbox for quick verification.',
+      text: 'EXCLUSIVE Developer Studio ready. Connect Termux Local (127.0.0.1:4789) for Android device execution or use Cloud Sandbox.',
     },
   ]);
   const [outputLines, setOutputLines] = useState<string[]>([]);
@@ -88,21 +88,30 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
   );
 
   useEffect(() => {
-    void api.projects.list().then((res) => {
-      setProjects(res.projects);
-      const chosen =
-        (initialProjectId && res.projects.find((p) => p.id === initialProjectId)) ||
-        res.projects[0];
-      if (chosen) {
-        setActiveProjectId(chosen.id);
-        const firstPath = Object.keys(chosen.files)[0] || null;
-        if (firstPath) {
-          setOpenTabs([firstPath]);
-          setActiveFile(firstPath);
+    if (!user || user.isGuest) {
+      setProjects([]);
+      return;
+    }
+    void api.projects
+      .list()
+      .then((res) => {
+        const list = Array.isArray(res?.projects) ? res.projects : [];
+        setProjects(list);
+        const chosen =
+          (initialProjectId && list.find((p) => p.id === initialProjectId)) || list[0];
+        if (chosen) {
+          setActiveProjectId(chosen.id);
+          const firstPath = Object.keys(chosen.files || {})[0] || null;
+          if (firstPath) {
+            setOpenTabs([firstPath]);
+            setActiveFile(firstPath);
+          }
         }
-      }
-    });
-  }, [initialProjectId]);
+      })
+      .catch(() => {
+        setProjects([]);
+      });
+  }, [initialProjectId, user?.id, user?.isGuest]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -284,6 +293,11 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
           ...prev,
           { kind: 'info', text: `[${res.environment} exit ${res.exitCode}]` },
         ]);
+      } else {
+        setTerminalLines((prev) => [
+          ...prev,
+          { kind: 'err', text: 'Sign in and select a Cloud Sandbox project or connect Termux Local first.' },
+        ]);
       }
     } catch (err) {
       setTerminalLines((prev) => [
@@ -384,9 +398,10 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
       for (const n of nodes) {
         if (n.type === 'directory' && n.children) walk(n.children);
         else if (n.type === 'file') {
-          const stripped = termuxProjectName && n.path.startsWith(`${termuxProjectName}/`)
-            ? n.path.slice(termuxProjectName.length + 1)
-            : n.path;
+          const stripped =
+            termuxProjectName && n.path.startsWith(`${termuxProjectName}/`)
+              ? n.path.slice(termuxProjectName.length + 1)
+              : n.path;
           paths.push(stripped);
         }
       }
@@ -405,17 +420,17 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
   ].filter((c) => c.label.toLowerCase().includes(paletteQuery.toLowerCase()));
 
   return (
-    <div className="h-full flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] select-none">
-      {/* Studio Toolbar */}
-      <div className="h-11 px-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between gap-3 shrink-0 overflow-x-auto">
+    <div className="h-full flex flex-col text-[var(--text-primary)] select-none">
+      {/* Studio Glass Toolbar */}
+      <div className="h-12 px-3 border-b border-[var(--glass-border)] glass-floating flex items-center justify-between gap-3 shrink-0 overflow-x-auto">
         <div className="flex items-center gap-2 shrink-0">
-          <div className="inline-flex rounded-lg border border-[var(--border-hairline)] p-0.5 bg-[var(--bg-canvas)]">
+          <div className="inline-flex rounded-xl border border-[var(--glass-border)] p-0.5 bg-[var(--bg-subtle)]">
             <button
               type="button"
               onClick={() => setRuntimeMode('cloud-sandbox')}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer whitespace-nowrap ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer whitespace-nowrap ${
                 runtimeMode === 'cloud-sandbox'
-                  ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
+                  ? 'bg-[var(--accent-primary)] text-[#F5F7FF]'
                   : 'text-[var(--text-secondary)]'
               }`}
             >
@@ -424,9 +439,9 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
             <button
               type="button"
               onClick={() => void connectTermux()}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 runtimeMode === 'termux-local'
-                  ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
+                  ? 'bg-[var(--accent-primary)] text-[#F5F7FF]'
                   : 'text-[var(--text-secondary)]'
               }`}
             >
@@ -436,32 +451,43 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
           </div>
 
           {runtimeMode === 'cloud-sandbox' ? (
-            <select
-              value={activeProjectId || ''}
-              onChange={(e) => {
-                const next = projects.find((p) => p.id === e.target.value);
-                setActiveProjectId(e.target.value);
-                if (next) {
-                  const first = Object.keys(next.files)[0] || null;
-                  setOpenTabs(first ? [first] : []);
-                  setActiveFile(first);
-                }
-              }}
-              className="px-2.5 py-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-xs"
-            >
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+            user?.isGuest ? (
+              <button
+                type="button"
+                onClick={openAuthModal}
+                className="px-2.5 py-1 rounded-xl glass-btn-secondary text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <UserPlus className="w-3.5 h-3.5 text-[var(--accent-electric)]" />
+                <span>Sign in for Cloud Projects</span>
+              </button>
+            ) : (
+              <select
+                value={activeProjectId || ''}
+                onChange={(e) => {
+                  const next = projects.find((p) => p.id === e.target.value);
+                  setActiveProjectId(e.target.value);
+                  if (next) {
+                    const first = Object.keys(next.files)[0] || null;
+                    setOpenTabs(first ? [first] : []);
+                    setActiveFile(first);
+                  }
+                }}
+                className="px-2.5 py-1 rounded-xl glass-input text-xs"
+              >
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            )
           ) : (
             <input
               type="text"
               value={termuxProjectName}
               onChange={(e) => setTermuxProjectName(e.target.value)}
               placeholder="Termux project dir"
-              className="px-2.5 py-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-xs font-mono w-36"
+              className="px-2.5 py-1 rounded-xl glass-input text-xs font-mono w-36"
             />
           )}
         </div>
@@ -470,7 +496,7 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
           <button
             type="button"
             onClick={() => void handleSaveActiveFile()}
-            className="px-2.5 py-1.5 rounded-lg border border-[var(--border-hairline)] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="px-2.5 py-1.5 rounded-xl glass-btn-secondary text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <Save className="w-3.5 h-3.5" />
             <span>Save</span>
@@ -481,7 +507,7 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
               setSplitEnabled((prev) => !prev);
               if (!splitFile && openTabs.length > 0) setSplitFile(openTabs[0]);
             }}
-            className="px-2.5 py-1.5 rounded-lg border border-[var(--border-hairline)] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="px-2.5 py-1.5 rounded-xl glass-btn-secondary text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <Columns className="w-3.5 h-3.5" />
             <span>Split</span>
@@ -489,7 +515,7 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
           <button
             type="button"
             onClick={() => void executeCommand('python main.py')}
-            className="px-3 py-1.5 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-contrast)] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="px-3 py-1.5 rounded-xl glass-btn-primary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <Play className="w-3.5 h-3.5" />
             <span>Run</span>
@@ -498,7 +524,7 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
             type="button"
             onClick={() => setPaletteOpen(true)}
             aria-label="Open Command Palette"
-            className="px-2.5 py-1.5 rounded-lg border border-[var(--border-hairline)] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="px-2.5 py-1.5 rounded-xl glass-btn-secondary text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <Command className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Palette</span>
@@ -509,7 +535,7 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
       {/* Main Workbench Area */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
         {/* Activity Bar */}
-        <div className="w-12 shrink-0 border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] flex flex-col items-center py-2 gap-2">
+        <div className="w-12 shrink-0 border-r border-[var(--glass-border)] glass-panel flex flex-col items-center py-2 gap-2">
           {(
             [
               { id: 'explorer', icon: FileCode2, label: 'Explorer' },
@@ -529,9 +555,9 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
                   setActivityTab(item.id);
                   if (item.id === 'git') void refreshGit();
                 }}
-                className={`w-9 h-9 rounded-lg flex items-center justify-center cursor-pointer ${
+                className={`w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer ${
                   activityTab === item.id
-                    ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'
+                    ? 'bg-[rgba(52,120,246,0.22)] text-[var(--text-primary)] border border-[var(--glass-border-strong)]'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -542,10 +568,10 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
         </div>
 
         {/* Left Side Panel */}
-        <div className="w-60 lg:w-64 shrink-0 border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] flex flex-col min-h-0">
+        <div className="w-60 lg:w-64 shrink-0 border-r border-[var(--glass-border)] glass-panel flex flex-col min-h-0">
           {activityTab === 'explorer' && (
             <>
-              <div className="px-3 py-2 border-b border-[var(--border-hairline)] flex items-center justify-between">
+              <div className="px-3 py-2 border-b border-[var(--glass-border)] flex items-center justify-between">
                 <span className="text-xs font-semibold text-[var(--text-secondary)]">Explorer</span>
                 <div className="flex items-center gap-1">
                   <button
@@ -572,16 +598,19 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
               {showNewFileInput && (
                 <form
                   onSubmit={(e) => void handleCreateFile(e)}
-                  className="p-2 border-b border-[var(--border-hairline)] flex gap-1"
+                  className="p-2 border-b border-[var(--glass-border)] flex gap-1"
                 >
                   <input
                     value={newFileName}
                     onChange={(e) => setNewFileName(e.target.value)}
                     placeholder="path/file.py"
                     autoFocus
-                    className="flex-1 px-2 py-1 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-xs font-mono"
+                    className="flex-1 px-2 py-1 rounded-lg glass-input text-xs font-mono"
                   />
-                  <button type="submit" className="px-2 py-1 text-xs bg-[var(--bg-subtle)] rounded cursor-pointer">
+                  <button
+                    type="submit"
+                    className="px-2 py-1 text-xs glass-btn-secondary rounded-lg cursor-pointer"
+                  >
                     Add
                   </button>
                 </form>
@@ -596,7 +625,7 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
                   flatFilePaths.map((filePath) => (
                     <div
                       key={filePath}
-                      className={`group flex items-center justify-between rounded-md px-2 py-1.5 text-xs ${
+                      className={`group flex items-center justify-between rounded-xl px-2 py-1.5 text-xs ${
                         activeFile === filePath
                           ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)] font-medium'
                           : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
@@ -634,7 +663,7 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search symbol or text..."
-                className="w-full px-2.5 py-1.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-xs"
+                className="w-full px-2.5 py-1.5 rounded-xl glass-input text-xs"
               />
               <div className="space-y-1.5">
                 {searchMatches.map((m, i) => (
@@ -642,7 +671,7 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
                     key={`${m.path}-${m.line}-${i}`}
                     type="button"
                     onClick={() => void openFilePath(m.path)}
-                    className="w-full text-left p-2 rounded border border-[var(--border-hairline)] hover:bg-[var(--bg-subtle)] text-xs space-y-0.5 cursor-pointer"
+                    className="w-full text-left p-2 rounded-xl border border-[var(--glass-border)] hover:bg-[var(--bg-subtle)] text-xs space-y-0.5 cursor-pointer"
                   >
                     <div className="font-mono font-medium truncate">
                       {m.path}:{m.line}
@@ -668,7 +697,7 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
                   <RefreshCw className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <pre className="p-2 rounded bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[11px] font-mono whitespace-pre-wrap">
+              <pre className="p-2.5 rounded-xl bg-black/25 border border-[var(--glass-border)] text-[11px] font-mono whitespace-pre-wrap">
                 {gitStatusText || 'Click refresh to inspect local Git status.'}
               </pre>
               {runtimeMode === 'termux-local' && (
@@ -677,18 +706,18 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
                     value={commitMessage}
                     onChange={(e) => setCommitMessage(e.target.value)}
                     placeholder="Commit message..."
-                    className="w-full px-2.5 py-1.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-xs"
+                    className="w-full px-2.5 py-1.5 rounded-xl glass-input text-xs"
                   />
                   <button
                     type="submit"
-                    className="w-full py-1.5 rounded bg-[var(--accent-primary)] text-[var(--accent-contrast)] text-xs font-medium cursor-pointer"
+                    className="w-full py-1.5 rounded-xl glass-btn-primary text-xs font-medium cursor-pointer"
                   >
                     Commit All Local Changes
                   </button>
                 </form>
               )}
               {gitDiffText && (
-                <pre className="p-2 rounded bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[10px] font-mono overflow-x-auto max-h-48">
+                <pre className="p-2 rounded-xl bg-black/25 border border-[var(--glass-border)] text-[10px] font-mono overflow-x-auto max-h-48">
                   {gitDiffText}
                 </pre>
               )}
@@ -701,8 +730,8 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
                 AI Coding Agent
               </div>
               <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                Reasons over your real project files. All file changes and commands require explicit
-                approval below.
+                Reasons over your real project files. All edits and terminal commands require
+                explicit approval below.
               </p>
               <form onSubmit={(e) => void handleAskAgent(e)} className="space-y-2">
                 <textarea
@@ -710,19 +739,19 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
                   onChange={(e) => setAgentPrompt(e.target.value)}
                   rows={3}
                   placeholder="Describe bug fix, refactor, or test to prepare..."
-                  className="w-full p-2 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-xs"
+                  className="w-full p-2.5 rounded-xl glass-input text-xs"
                 />
                 <button
                   type="submit"
                   disabled={agentLoading || !agentPrompt.trim()}
-                  className="w-full py-1.5 rounded bg-[var(--accent-primary)] text-[var(--accent-contrast)] text-xs font-medium disabled:opacity-50 cursor-pointer"
+                  className="w-full py-1.5 rounded-xl glass-btn-primary text-xs font-medium disabled:opacity-50 cursor-pointer"
                 >
                   {agentLoading ? 'Analyzing project...' : 'Propose Plan'}
                 </button>
               </form>
 
               {agentPlan && (
-                <div className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
+                <div className="space-y-3 pt-2 border-t border-[var(--glass-border)]">
                   <div className="text-xs leading-relaxed text-[var(--text-secondary)]">
                     {agentPlan.analysis}
                   </div>
@@ -730,7 +759,7 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
                   {agentPlan.proposedEdits.map((edit, idx) => (
                     <div
                       key={`${edit.path}-${idx}`}
-                      className="p-2.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] space-y-2"
+                      className="p-2.5 rounded-xl glass-panel space-y-2"
                     >
                       <div className="text-[11px] font-mono font-semibold">
                         {edit.action.toUpperCase()}: {edit.path}
@@ -739,7 +768,7 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
                       <button
                         type="button"
                         onClick={() => void applyProposedEdit(edit)}
-                        className="w-full py-1 rounded bg-emerald-600 text-white text-[11px] font-medium inline-flex items-center justify-center gap-1 cursor-pointer"
+                        className="w-full py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-medium inline-flex items-center justify-center gap-1 cursor-pointer"
                       >
                         <Check className="w-3 h-3" />
                         <span>Approve & Apply Edit</span>
@@ -750,7 +779,7 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
                   {agentPlan.proposedCommands.map((c, idx) => (
                     <div
                       key={`${c.command}-${idx}`}
-                      className="p-2.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] space-y-2"
+                      className="p-2.5 rounded-xl glass-panel space-y-2"
                     >
                       <div className="text-[11px] font-mono flex items-center gap-1">
                         {c.destructive && <AlertTriangle className="w-3 h-3 text-amber-400" />}
@@ -760,7 +789,7 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
                       <button
                         type="button"
                         onClick={() => void executeCommand(c.command)}
-                        className="w-full py-1 rounded border border-[var(--border-hairline)] text-[11px] font-medium cursor-pointer"
+                        className="w-full py-1 rounded-lg glass-btn-secondary text-[11px] font-medium cursor-pointer"
                       >
                         Approve & Run Command
                       </button>
@@ -775,13 +804,13 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
         {/* Center Editor + Bottom Terminal */}
         <div className="flex-1 flex flex-col min-w-0 min-h-0">
           {/* Tabs */}
-          <div className="h-9 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center overflow-x-auto shrink-0">
+          <div className="h-9 border-b border-[var(--glass-border)] glass-panel flex items-center overflow-x-auto shrink-0">
             {openTabs.map((tabPath) => (
               <div
                 key={tabPath}
-                className={`h-full px-3 border-r border-[var(--border-hairline)] flex items-center gap-2 text-xs font-mono shrink-0 ${
+                className={`h-full px-3 border-r border-[var(--glass-border)] flex items-center gap-2 text-xs font-mono shrink-0 ${
                   activeFile === tabPath
-                    ? 'bg-[var(--bg-canvas)] text-[var(--text-primary)]'
+                    ? 'bg-[rgba(52,120,246,0.16)] text-[var(--text-primary)]'
                     : 'text-[var(--text-muted)]'
                 }`}
               >
@@ -837,14 +866,14 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
                   }}
                 />
               ) : (
-                <div className="h-full flex items-center justify-center text-xs text-[var(--text-muted)]">
+                <div className="h-full flex items-center justify-center text-xs text-[var(--text-muted)] px-4 text-center">
                   Select a file from Explorer or press Ctrl/Cmd+K to open the Command Palette.
                 </div>
               )}
             </div>
 
             {splitEnabled && splitFile && (
-              <div className="flex-1 min-w-0 min-h-0 border-l border-[var(--border-hairline)]">
+              <div className="flex-1 min-w-0 min-h-0 border-l border-[var(--glass-border)]">
                 <Editor
                   height="100%"
                   path={`split-${splitFile}`}
@@ -864,8 +893,8 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
           </div>
 
           {/* Bottom Panels: Terminal, Output, Problems */}
-          <div className="h-52 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] flex flex-col shrink-0">
-            <div className="h-9 px-3 border-b border-[var(--border-hairline)] flex items-center justify-between gap-4">
+          <div className="h-52 border-t border-[var(--glass-border)] glass-panel flex flex-col shrink-0">
+            <div className="h-9 px-3 border-b border-[var(--glass-border)] flex items-center justify-between gap-4">
               <div className="flex items-center gap-4 text-xs">
                 {(
                   [
@@ -880,7 +909,7 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
                     onClick={() => setBottomTab(t.id)}
                     className={`py-1 font-medium cursor-pointer ${
                       bottomTab === t.id
-                        ? 'text-[var(--text-primary)] underline underline-offset-4'
+                        ? 'text-[var(--accent-electric)] underline underline-offset-4'
                         : 'text-[var(--text-muted)]'
                     }`}
                   >
@@ -921,7 +950,7 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
                     void executeCommand(terminalInput);
                     setTerminalInput('');
                   }}
-                  className="px-3 py-1.5 border-t border-[var(--border-hairline)] flex items-center gap-2 bg-[var(--bg-canvas)]"
+                  className="px-3 py-1.5 border-t border-[var(--glass-border)] flex items-center gap-2 bg-black/20"
                 >
                   <TerminalIcon className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
                   <input
@@ -933,7 +962,7 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
                   />
                   <button
                     type="submit"
-                    className="px-2.5 py-1 rounded bg-[var(--bg-subtle)] text-xs font-medium cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg glass-btn-secondary text-xs font-medium cursor-pointer"
                   >
                     Execute
                   </button>
@@ -943,7 +972,9 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
 
             {bottomTab === 'output' && (
               <div className="flex-1 overflow-y-auto p-3 font-mono text-xs text-[var(--text-secondary)] space-y-1 select-text">
-                {outputLines.length === 0 ? 'No output logged yet.' : outputLines.map((l, i) => <div key={i}>{l}</div>)}
+                {outputLines.length === 0
+                  ? 'No output logged yet.'
+                  : outputLines.map((l, i) => <div key={i}>{l}</div>)}
               </div>
             )}
 
@@ -953,7 +984,7 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
                   ? 'No problems detected in open file.'
                   : problems.map((p, i) => (
                       <div key={i} className="text-amber-400">
-                        {p.file}:{p.line} — {p.message}
+                        {p.file}:{p.line} &mdash; {p.message}
                       </div>
                     ))}
               </div>
@@ -963,7 +994,7 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
       </div>
 
       {/* Status Bar */}
-      <div className="h-6 px-3 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between text-[11px] text-[var(--text-muted)] font-mono shrink-0">
+      <div className="h-6 px-3 border-t border-[var(--glass-border)] glass-panel flex items-center justify-between text-[11px] text-[var(--text-muted)] font-mono shrink-0">
         <div className="flex items-center gap-3">
           <span>{runtimeMode === 'termux-local' ? 'Termux Local Bridge' : 'Cloud Sandbox'}</span>
           <span>{activeFile ? detectMonacoLanguage(activeFile) : 'No file'}</span>
@@ -974,11 +1005,11 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
       {/* Command Palette Modal */}
       {paletteOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/50 flex items-start justify-center pt-20 p-4"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-start justify-center pt-20 p-4"
           onClick={() => setPaletteOpen(false)}
         >
           <div
-            className="w-full max-w-lg rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden"
+            className="w-full max-w-lg rounded-2xl glass-floating overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <input
@@ -987,7 +1018,7 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
               onChange={(e) => setPaletteQuery(e.target.value)}
               placeholder="Type a Developer Studio command..."
               autoFocus
-              className="w-full px-4 py-3 border-b border-[var(--border-hairline)] bg-transparent text-sm focus:outline-none"
+              className="w-full px-4 py-3 border-b border-[var(--glass-border)] bg-transparent text-sm focus:outline-none"
             />
             <div className="max-h-64 overflow-y-auto p-2 space-y-1">
               {paletteCommands.map((cmd) => (
@@ -999,7 +1030,7 @@ export const DeveloperStudioPage: React.FC<DeveloperStudioPageProps> = ({ initia
                     setPaletteOpen(false);
                     setPaletteQuery('');
                   }}
-                  className="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-[var(--bg-subtle)] cursor-pointer"
+                  className="w-full text-left px-3 py-2 rounded-xl text-xs hover:bg-[var(--bg-subtle)] cursor-pointer"
                 >
                   {cmd.label}
                 </button>

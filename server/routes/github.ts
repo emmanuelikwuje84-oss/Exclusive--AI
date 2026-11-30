@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import { config, resolveBaseUrl } from '../config.ts';
-import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.ts';
+import { requireRegisteredUser, type AuthenticatedRequest } from '../middleware/auth.ts';
 import { store } from '../store.ts';
 
 export const githubRouter = Router();
@@ -11,7 +11,7 @@ const pendingGitHubStates = new Map<
   { userId: string; redirectUri: string; expiresAt: number }
 >();
 
-githubRouter.get('/status', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+githubRouter.get('/status', requireRegisteredUser, (req: AuthenticatedRequest, res: Response) => {
   const conn = store.getGitHubConnection(req.user!.id);
   res.json({
     oauthConfigured: Boolean(config.githubClientId && config.githubClientSecret),
@@ -23,7 +23,7 @@ githubRouter.get('/status', requireAuth, (req: AuthenticatedRequest, res: Respon
   });
 });
 
-githubRouter.get('/auth/url', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+githubRouter.get('/auth/url', requireRegisteredUser, (req: AuthenticatedRequest, res: Response) => {
   if (!config.githubClientId || !config.githubClientSecret) {
     return res.status(400).json({
       error:
@@ -141,13 +141,13 @@ async function handleGitHubCallback(req: Request, res: Response) {
 
 githubRouter.get(['/callback', '/callback/'], handleGitHubCallback);
 
-githubRouter.post('/disconnect', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+githubRouter.post('/disconnect', requireRegisteredUser, (req: AuthenticatedRequest, res: Response) => {
   store.removeGitHubConnection(req.user!.id);
   store.logAudit(req.user!.id, 'GITHUB_DISCONNECTED', 'github', 'Revoked local GitHub session link');
   res.json({ ok: true });
 });
 
-githubRouter.get('/repos', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+githubRouter.get('/repos', requireRegisteredUser, async (req: AuthenticatedRequest, res: Response) => {
   const conn = store.getGitHubConnection(req.user!.id);
   if (!conn) {
     return res.status(401).json({ error: 'GitHub is not connected for this account.' });
@@ -170,7 +170,7 @@ githubRouter.get('/repos', requireAuth, async (req: AuthenticatedRequest, res: R
   res.json({ repos });
 });
 
-githubRouter.get('/repos/:owner/:repo/branches', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+githubRouter.get('/repos/:owner/:repo/branches', requireRegisteredUser, async (req: AuthenticatedRequest, res: Response) => {
   const conn = store.getGitHubConnection(req.user!.id);
   if (!conn) return res.status(401).json({ error: 'GitHub not connected.' });
   const { owner, repo } = req.params;
@@ -188,7 +188,7 @@ githubRouter.get('/repos/:owner/:repo/branches', requireAuth, async (req: Authen
   res.json({ branches: await ghRes.json() });
 });
 
-githubRouter.get('/repos/:owner/:repo/commits', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+githubRouter.get('/repos/:owner/:repo/commits', requireRegisteredUser, async (req: AuthenticatedRequest, res: Response) => {
   const conn = store.getGitHubConnection(req.user!.id);
   if (!conn) return res.status(401).json({ error: 'GitHub not connected.' });
   const { owner, repo } = req.params;

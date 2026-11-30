@@ -4,13 +4,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { Router, type Response } from 'express';
-import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.ts';
+import { requireRegisteredUser, type AuthenticatedRequest } from '../middleware/auth.ts';
 import { store } from '../store.ts';
 
 const execFileAsync = promisify(execFile);
 
 export const projectsRouter = Router();
-projectsRouter.use(requireAuth);
+projectsRouter.use(requireRegisteredUser);
 
 projectsRouter.get('/', (req: AuthenticatedRequest, res: Response) => {
   res.json({ projects: store.listProjects(req.user!.id) });
